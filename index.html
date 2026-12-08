@@ -159,6 +159,8 @@
 
     // 이미지의 기본(초기화) 위치: 영상 아래쪽
     const imageHome = new THREE.Vector3(0, 0, 0);
+    // (수정) 영상의 기본 위치 (사진 위 + 영상 아래로 쌓고 전체를 포스터 가운데에 맞춤)
+    const videoHome = new THREE.Vector3(0, 0, 0);
 
     // 조명
     scene.add(
@@ -177,12 +179,15 @@
     const MODEL_HEIGHT_OFFSET = 0.03;
     // 콘텐츠 urls
     const VIDEO_FILE = "./background.mp4.mp4";
-    const IMAGE_FILE = "";  // 이미지도 같이 띄우려면 "./국대.png"
+    const IMAGE_FILE = "./국대.png";
     const MODEL_FILE = "./model.glb";
 
     // 영상과 이미지 사이 간격 (마커 가로 길이 1 기준)
     // 영상 아래에 재생바 0.15
-    const IMAGE_GAP = 0.15;
+    const IMAGE_GAP = 0.06;
+
+    // (수정) 사진 가로 크기 (1 = 포스터 가로 폭). 키우면 사진이 커짐
+    const IMAGE_WIDTH = 0.7;
 
     // 영상 재생바 (마커 가로 길이 1 기준, 영상 가로 길이와 같은 길이)
     const VIDEO_BAR_HEIGHT = 0.025;      // 바 두께
@@ -407,23 +412,28 @@
     // 이미지 기본 위치 계산
     function updateImageHome() {
 
+      // (수정) 사진은 위, 영상은 아래. 둘을 합친 덩어리가 포스터 가운데에 오도록 배치
       let homeY = 0;
+      let videoY = 0;
 
       if (backgroundMesh && imageMesh) {
 
-        const videoHalfHeight =
-          backgroundMesh.geometry.parameters.height / 2;
+        const videoHeight = backgroundMesh.geometry.parameters.height;
+        const imageHeight = imageMesh.geometry.parameters.height;
+        const total = imageHeight + IMAGE_GAP + videoHeight;
 
-        const imageHalfHeight =
-          imageMesh.geometry.parameters.height / 2;
-
-        homeY = -(videoHalfHeight + imageHalfHeight + IMAGE_GAP);
+        homeY = total / 2 - imageHeight / 2;
+        videoY = -total / 2 + videoHeight / 2;
 
       }
 
       const diffY = homeY - imageHome.y;
       imageHome.y = homeY;
       imageMoveGroup.position.y += diffY;
+
+      const diffVideoY = videoY - videoHome.y;
+      videoHome.y = videoY;
+      backgroundMoveGroup.position.y += diffVideoY;
 
     }
 
@@ -443,8 +453,8 @@
       const ratio = mediaHeight / mediaWidth;
 
       const geometry = new THREE.PlaneGeometry(
-        1,
-        ratio
+        IMAGE_WIDTH,
+        ratio * IMAGE_WIDTH
       );
 
       const material = new THREE.MeshBasicMaterial({
@@ -857,7 +867,7 @@
 
       // 이동한 위치 초기화 (모델/배경 모두, 모델이 없어도 배경 위치는 초기화)
       modelMoveGroup.position.set(0, 0, 0);
-      backgroundMoveGroup.position.set(0, 0, 0);
+      backgroundMoveGroup.position.copy(videoHome);
 
       // 영상 크기도 초기화
       backgroundMoveGroup.scale.set(1, 1, 1);
