@@ -177,7 +177,7 @@
     const MODEL_HEIGHT_OFFSET = 0.03;
     // 콘텐츠 urls
     const VIDEO_FILE = "./background.mp4.mp4";
-    const IMAGE_FILE = "./국대.png";
+    const IMAGE_FILE = "";  // 이미지도 같이 띄우려면 "./국대.png"
     const MODEL_FILE = "./model.glb";
 
     // 영상과 이미지 사이 간격 (마커 가로 길이 1 기준)
@@ -474,6 +474,9 @@
 
       if (imageRequested) return;
 
+      // IMAGE_FILE이 비어 있으면 이미지는 띄우지 않음
+      if (!IMAGE_FILE) return;
+
       imageRequested = true;
 
       const textureLoader = new THREE.TextureLoader();
@@ -636,14 +639,12 @@
 
       });
 
-      // 영상 로딩이 너무 오래 걸리면 이미지 사용
-      videoLoadTimer = setTimeout(() => {
+      // (수정) 아이폰은 재생 요청 전까지 영상을 안 불러오는 경우가 많아서
+      // 15초 시간 제한으로 영상을 포기하던 부분을 없앰
 
-        if (!videoReady && !videoFailed) {
-          switchToImage();
-        }
-
-      }, 15000);
+      // (수정) 아이폰 Safari 호환을 위해 화면에 안 보이게 문서에 붙여 둠
+      video.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0;";
+      document.body.appendChild(video);
 
       video.load();
 
@@ -664,7 +665,16 @@
 
     soundButton.addEventListener("click", async () => {
 
-      if (!video || !videoReady || videoFailed) return;
+      if (!video || videoFailed) return;
+
+      // (수정) 영상이 아직 안 불러와졌으면 이 터치로 재생을 시작
+      if (!videoReady) {
+        soundEnabled = true;
+        video.muted = false;
+        updateSoundButton();
+        video.play().catch(() => {});
+        return;
+      }
 
       soundEnabled = !soundEnabled;
 
@@ -769,6 +779,15 @@
         updateSoundButton();
 
         playBackgroundVideo();
+
+      } else if (video && !videoReady && !videoFailed) {
+
+        // (수정) 아직 영상이 안 불러와졌으면 재생을 요청해서 불러오기 시작
+        // 불러오기가 끝나면 loadedmetadata에서 화면에 붙이고 재생함
+        video.play().catch(() => {
+          soundButton.textContent = "영상 재생 · 소리 켜기";
+          soundButton.style.display = "block";
+        });
 
       }
 
